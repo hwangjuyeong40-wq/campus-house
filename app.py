@@ -21,7 +21,7 @@ def logout():
 
 
 # 화면 목록 (파일 경로, 메뉴 이름, 아이콘)
-login_page = st.Page("pages/login.py", title="로그인", icon=":material/login:")
+login_page = st.Page("pages/login.py", title="캠퍼스 하우스", icon=":material/home:")
 
 tenant_pages = [
     st.Page("pages/search.py", title="매물 검색", icon=":material/search:", default=True),

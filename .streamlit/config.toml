@@ -6,16 +6,17 @@ enableStaticServing = true
 
 [theme]
 base = "light"
-primaryColor = "#FF6B3D"
+primaryColor = "#FF6B3D"              # 메인 색: 산뜻한 코랄 오렌지 (버튼, 선택 표시)
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#FFF5EF"
+secondaryBackgroundColor = "#FFF5EF"  # 입력칸·사이드바: 아주 옅은 살구색
 textColor = "#1E2330"
 linkColor = "#FF6B3D"
 borderColor = "#F1E3DA"
-baseRadius = "0.9rem"
+baseRadius = "0.9rem"                 # 모서리를 둥글게
 font = "Pretendard, sans-serif"
 headingFontWeights = [800, 700, 700, 700, 600, 600]
 
+# 옵션 배지 등에 쓰는 기본 색을 더 선명하게
 blueColor = "#3B82F6"
 greenColor = "#12B886"
 violetColor = "#8B5CF6"

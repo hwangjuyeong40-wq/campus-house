@@ -27,6 +27,19 @@ def get_login_member(member_id):
 
 
 # ---------------------------------------------------------------------
+# 첫 화면 (로그인 전)
+# ---------------------------------------------------------------------
+def get_site_stats():
+    """첫 화면에 보여줄 숫자: 지금 등록된 매물 수, 리뷰 수, 중개사무소 수."""
+    sql = """
+        SELECT (SELECT COUNT(*) FROM property WHERE deal_status = '등록') AS open_count,
+               (SELECT COUNT(*) FROM review)                           AS review_count,
+               (SELECT COUNT(*) FROM broker)                           AS broker_count
+    """
+    return fetch_one(sql)
+
+
+# ---------------------------------------------------------------------
 # 4.2 매물 검색 · 상세 (임차인)
 # ---------------------------------------------------------------------
 # 옵션 목록은 schema.sql의 chk_option_name과 같아야 한다.

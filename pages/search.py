@@ -9,7 +9,7 @@ import streamlit as st
 
 from queries import (OPTION_NAMES, get_price_limits, search_properties,
                      get_property_detail, get_property_reviews)
-from ui import hero, money, mask_name, option_badges, stars
+from ui import hero, money, mask_name, option_badges, property_card, stars
 
 CARDS_PER_ROW = 3
 
@@ -19,6 +19,10 @@ def show_detail(property_id):
     """상세 창. st.dialog를 쓰면 검색 결과를 그대로 둔 채 위에 창이 열린다."""
     detail = get_property_detail(property_id)
     reviews = get_property_reviews(property_id)
+
+    photo_no = (property_id - 1) % 6 + 1    # 카드와 같은 예시 사진
+    st.image(f"static/img/room{photo_no}.jpg", caption="예시 이미지 (실제 매물 사진이 아닙니다)",
+             use_container_width=True)
 
     st.markdown(f'<div class="ch-price"><small>월세</small>{detail["monthly_rent"]}만원</div>',
                 unsafe_allow_html=True)
@@ -96,19 +100,7 @@ for start in range(0, len(rows), CARDS_PER_ROW):
     cols = st.columns(CARDS_PER_ROW)
     for col, r in zip(cols, rows[start:start + CARDS_PER_ROW]):
         with col.container(border=True):
-            st.markdown(f'<div class="ch-price"><small>월세</small>{r["monthly_rent"]}만원</div>'
-                        f'<div class="ch-sub">보증금 {r["deposit"]:,} · 관리비 {r["maintenance_fee"]} · '
-                        f'{float(r["area"]):g}㎡</div>',
-                        unsafe_allow_html=True)
-            st.markdown(f':material/location_on: {r["base_address"]} {r["detail_address"] or ""}')
-
-            if r["avg_rating"] is not None:
-                st.markdown(f':orange-badge[★ {r["avg_rating"]}] :gray[리뷰 {r["review_count"]}건]')
-            else:
-                st.markdown(":gray-badge[리뷰 없음]")
-
-            st.markdown(option_badges(r["options"]) if r["options"] else ":gray[옵션 없음]",
-                        unsafe_allow_html=True)
+            property_card(r)
 
             if st.button("자세히 보기", key=f'detail_{r["property_id"]}',
                          icon=":material/arrow_forward:", use_container_width=True):
