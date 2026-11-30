@@ -89,7 +89,7 @@ div[data-testid="stButtonGroup"] button[aria-pressed="true"] {
 .ch-hero {
     background:
         linear-gradient(rgba(20, 16, 12, .55), rgba(20, 16, 12, .35)),
-        url('/app/static/img/hero.jpg') center 60% / cover no-repeat;
+        url('app/static/img/hero.jpg') center 60% / cover no-repeat;
     border-radius: .6rem;
     padding: 2.6rem 2.2rem;
     color: #FFFFFF;
@@ -134,7 +134,7 @@ def property_card(r):
     photo_no = (r["property_id"] - 1) % 6 + 1
     address = f'{r["base_address"]} {r["detail_address"] or ""}'.strip()
     st.html(
-        f'<div class="ch-photo" style="background-image:url(\'/app/static/img/room{photo_no}.jpg\')">'
+        f'<div class="ch-photo" style="background-image:url(\'app/static/img/room{photo_no}.jpg\')">'
         f'<span class="ch-sample">예시 이미지</span><div class="ch-addr">{address}</div></div>'
         f'<div class="ch-price"><small>월세</small>{r["monthly_rent"]}만원</div>'
         f'<div class="ch-sub">보증금 {r["deposit"]:,} · 관리비 {r["maintenance_fee"]} · '
