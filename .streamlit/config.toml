@@ -1,0 +1,53 @@
+# 화면 테마 (색상·글꼴). GitHub에 올라가도 되는 파일이다. (비밀번호는 secrets.toml에만)
+
+[server]
+# static/ 폴더의 글꼴 파일을 앱 주소로 내보낸다 (app/static/파일이름)
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#FF6B3D"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FFF5EF"
+textColor = "#1E2330"
+linkColor = "#FF6B3D"
+borderColor = "#F1E3DA"
+baseRadius = "0.9rem"
+font = "Pretendard, sans-serif"
+headingFontWeights = [800, 700, 700, 700, 600, 600]
+
+blueColor = "#3B82F6"
+greenColor = "#12B886"
+violetColor = "#8B5CF6"
+orangeColor = "#FF8A3D"
+redColor = "#F0465A"
+yellowColor = "#F5B700"
+
+[theme.sidebar]
+backgroundColor = "#FFF5EF"
+
+# 한글 글꼴 Pretendard (SIL Open Font License, static/Pretendard-LICENSE.txt)
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/Pretendard-Regular.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/Pretendard-Medium.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/Pretendard-SemiBold.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/Pretendard-Bold.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/Pretendard-ExtraBold.woff2"
+weight = 800
