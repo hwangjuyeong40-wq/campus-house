@@ -4,10 +4,13 @@ search.py : [임차인] 매물 검색
 조건을 바꾸면 바로 결과 카드가 바뀌고, 카드의 "자세히 보기"를 누르면 상세 창이 뜬다.
 상담 문의(일정표 4번)와 리뷰 작성(일정표 3번)은 이 상세 창 안에 붙인다.
 """
+from datetime import date
+
 import psycopg2
 import streamlit as st
 
-from queries import (OPTION_NAMES, get_price_limits, search_properties,
+from db import friendly_error
+from queries import (OPTION_NAMES, add_inquiry, get_price_limits, search_properties,
                      get_property_detail, get_property_reviews)
 from ui import hero, money, mask_name, option_badges, property_card, stars
 
@@ -53,6 +56,32 @@ def show_detail(property_id):
         with st.container(border=True):
             st.markdown(f'{stars(rv["rating"])} &nbsp; **{mask_name(rv["name"])}** :gray[· {rv["created_date"]}]')
             st.write(rv["review_text"])
+
+    # -----------------------------------------------------------------
+    # 상담 문의 (보완 16~21): 내용은 필수, 방문희망일은 비워도 된다
+    # -----------------------------------------------------------------
+    st.divider()
+    st.markdown("#### 중개사에게 상담 문의")
+    with st.form(f"inquiry_form_{property_id}"):
+        content = st.text_area("문의 내용", max_chars=500,
+                               placeholder="예: 이번 주말에 방 보러 가도 될까요? 관리비에 인터넷이 포함인가요?")
+        # value=None → 빈 칸으로 시작. 고르지 않으면 None이 넘어가 DB에 NULL(방문 없이 상담만)로 저장된다
+        # min_value=오늘 → 지난 날짜는 달력에서 고를 수 없다 (DB의 chk_inquiry_visit과 같은 규칙을 화면에서도)
+        visit = st.date_input("방문 희망일 (선택)", value=None, min_value=date.today())
+        sent = st.form_submit_button("문의 보내기", type="primary", icon=":material/send:")
+
+    if sent:
+        if not content.strip():
+            st.warning("문의 내용을 입력해 주세요.")
+        else:
+            try:
+                add_inquiry(st.session_state["member_id"], property_id, content.strip(), visit)
+            except psycopg2.Error as e:
+                st.error(friendly_error(e))
+            else:
+                when = f"{visit} 방문 희망으로" if visit else "방문 없이 상담으로"
+                st.success(f"{detail['office_name']}에 {when} 문의를 보냈어요. 중개사가 연락처로 연락드릴 거예요.",
+                           icon=":material/check_circle:")
 
 
 # ---------------------------------------------------------------------

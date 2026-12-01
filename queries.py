@@ -306,3 +306,107 @@ def delete_my_review(review_id, member_id):
     """
     sql = "DELETE FROM review WHERE review_id = %s AND member_id = %s"
     return execute(sql, (review_id, member_id))
+
+
+# ---------------------------------------------------------------------
+# 4.1 회원가입
+# ---------------------------------------------------------------------
+def signup_member(member_id, password_hash, name, phone, email, member_type,
+                  broker_reg_no=None, office_name=None, office_location=None):
+    """회원가입. 공인중개사는 member + broker 두 테이블에 넣으므로 한 트랜잭션으로 묶는다.
+
+    - 아이디 중복 → pk_member, 이메일 중복 → uq_member_email (E1), 연락처 형식 → chk_member_phone
+    - 중개등록번호 중복 → pk_broker. 이때 앞의 member INSERT까지 함께 취소된다.
+    """
+    with transaction() as cur:
+        cur.execute(
+            """
+            INSERT INTO member (member_id, password_hash, name, phone, email, member_type)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (member_id, password_hash, name, phone, email, member_type),
+        )
+        if member_type == "공인중개사":
+            cur.execute(
+                """
+                INSERT INTO broker (broker_reg_no, member_id, office_name, office_location)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (broker_reg_no, member_id, office_name, office_location),
+            )
+
+
+# ---------------------------------------------------------------------
+# 4.2 상담 문의 (임차인)
+# ---------------------------------------------------------------------
+def add_inquiry(member_id, property_id, content, visit_date):
+    """상담 문의 저장. visit_date가 None이면 NULL로 저장된다 (방문 없이 상담만).
+
+    문의일(inquiry_date)은 DB가 오늘 날짜로 채운다 (DEFAULT CURRENT_DATE).
+    방문희망일이 문의일보다 앞이면 chk_inquiry_visit에 걸린다.
+    """
+    sql = """
+        INSERT INTO inquiry (member_id, property_id, content, visit_date)
+        VALUES (%s, %s, %s, %s)
+        RETURNING inquiry_id
+    """
+    return execute(sql, (member_id, property_id, content, visit_date))["inquiry_id"]
+
+
+# ---------------------------------------------------------------------
+# 4.6 들어온 문의 (공인중개사)
+# ---------------------------------------------------------------------
+def get_broker_inquiries(broker_reg_no):
+    """내 매물에 들어온 문의. 테이블 3개(inquiry, property, member)를 조인해
+    문의자 이름·연락처와 매물 주소를 함께 보여준다."""
+    sql = """
+        SELECT i.inquiry_id, i.inquiry_date, i.visit_date, i.content,
+               p.property_id, p.base_address, p.detail_address, p.deal_status,
+               m.member_id, m.name, m.phone
+        FROM inquiry i
+        JOIN property p ON p.property_id = i.property_id
+        JOIN member   m ON m.member_id   = i.member_id
+        WHERE p.broker_reg_no = %s
+        ORDER BY i.inquiry_date DESC, i.inquiry_id DESC
+    """
+    return fetch_all(sql, (broker_reg_no,))
+
+
+# ---------------------------------------------------------------------
+# 4.4 내 매물 · 거래상태 변경 (공인중개사)
+# ---------------------------------------------------------------------
+def get_my_properties(broker_reg_no):
+    """내 매물 목록 + 문의 수 + 리뷰 수 + 아직 끝나지 않은 계약의 종료일."""
+    sql = """
+        SELECT p.property_id, p.base_address, p.detail_address, p.deposit, p.monthly_rent,
+               p.deal_status, p.registered_date,
+               (SELECT COUNT(*) FROM inquiry i WHERE i.property_id = p.property_id) AS inquiry_count,
+               (SELECT COUNT(*) FROM review  r WHERE r.property_id = p.property_id) AS review_count,
+               (SELECT MAX(c.end_date) FROM contract c
+                WHERE c.property_id = p.property_id AND c.end_date >= CURRENT_DATE)  AS active_end
+        FROM property p
+        WHERE p.broker_reg_no = %s
+        ORDER BY p.property_id
+    """
+    return fetch_all(sql, (broker_reg_no,))
+
+
+def relist_property(property_id, broker_reg_no):
+    """계약이 끝난 매물을 다시 '등록'으로 바꾼다. 바뀐 행 수를 돌려준다.
+
+    조건 네 가지를 모두 만족해야 바뀐다.
+      내 매물이다 / 지금 '계약완료'다 / 아직 끝나지 않은 계약(계약 중이거나 입주 전)이 없다
+    하나라도 아니면 0행이 바뀌고, 화면은 "아직 계약 기간 중"이라고 알려준다.
+    (기획안은 '지금 계약 기간 중'만 막았지만, 입주 전 계약이 있는 방을 다시 내놓는 것도 막도록 넓혔다)
+    """
+    sql = """
+        UPDATE property p
+        SET deal_status = '등록'
+        WHERE p.property_id = %s
+          AND p.broker_reg_no = %s
+          AND p.deal_status = '계약완료'
+          AND NOT EXISTS (SELECT 1 FROM contract c
+                          WHERE c.property_id = p.property_id
+                            AND c.end_date >= CURRENT_DATE)
+    """
+    return execute(sql, (property_id, broker_reg_no))
