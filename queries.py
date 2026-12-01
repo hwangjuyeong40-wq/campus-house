@@ -5,7 +5,7 @@ queries.py : 기능별 SQL을 모아 둔 파일.
 SQL을 고칠 때 이 파일만 보면 되고, 보고서에 SQL을 정리할 때도 이 파일을 그대로 쓸 수 있다.
 모든 값은 %s 자리표시자로 넘겨 SQL 인젝션을 막는다.
 """
-from db import fetch_all, fetch_one, transaction
+from db import execute, fetch_all, fetch_one, transaction
 
 
 # ---------------------------------------------------------------------
@@ -233,3 +233,76 @@ def get_my_contracts(broker_reg_no):
         ORDER BY c.contract_id DESC
     """
     return fetch_all(sql, (broker_reg_no,))
+
+
+# ---------------------------------------------------------------------
+# 4.3 내 리뷰 (임차인)
+# ---------------------------------------------------------------------
+def get_reviewable_properties(member_id):
+    """리뷰를 쓸 수 있는 매물: 내가 계약했고, 입주일이 지났고, 아직 리뷰를 안 쓴 매물.
+
+    - 같은 매물에 재계약을 여러 번 했어도 매물은 한 줄만 (GROUP BY)
+    - 입주 전 계약은 제외: start_date <= CURRENT_DATE (12월 1일 결정)
+    - 이미 쓴 매물은 제외: NOT EXISTS (리뷰는 한 사람이 매물당 하나)
+    """
+    sql = """
+        SELECT p.property_id, p.base_address, p.detail_address,
+               MIN(c.start_date) AS first_start, MAX(c.end_date) AS last_end
+        FROM contract c
+        JOIN property p ON p.property_id = c.property_id
+        WHERE c.member_id = %s
+          AND c.start_date <= CURRENT_DATE
+          AND NOT EXISTS (SELECT 1 FROM review r
+                          WHERE r.member_id = c.member_id
+                            AND r.property_id = c.property_id)
+        GROUP BY p.property_id, p.base_address, p.detail_address
+        ORDER BY last_end DESC
+    """
+    return fetch_all(sql, (member_id,))
+
+
+def has_moved_in(member_id, property_id):
+    """리뷰 저장 직전 한 번 더 확인: 이 매물에 입주한(시작일이 지난) 계약이 있는가 (보완 13).
+
+    화면에는 쓸 수 있는 매물만 보여주지만, 저장하는 순간에도 다시 확인한다.
+    (화면이 열려 있는 사이 계약이 지워졌거나, 다른 경로로 요청이 들어와도 막기 위해)
+    """
+    sql = """
+        SELECT 1 FROM contract
+        WHERE member_id = %s AND property_id = %s AND start_date <= CURRENT_DATE
+        LIMIT 1
+    """
+    return fetch_one(sql, (member_id, property_id)) is not None
+
+
+def add_review(member_id, property_id, rating, review_text):
+    """리뷰 저장. 같은 매물에 두 번 쓰면 uq_review_member_property, 평점이 1~5가 아니면 chk_review_rating."""
+    sql = """
+        INSERT INTO review (member_id, property_id, rating, review_text)
+        VALUES (%s, %s, %s, %s)
+        RETURNING review_id
+    """
+    return execute(sql, (member_id, property_id, rating, review_text))["review_id"]
+
+
+def get_my_reviews(member_id):
+    """내가 쓴 리뷰 목록 (최근 것 먼저)."""
+    sql = """
+        SELECT r.review_id, r.property_id, p.base_address, p.detail_address,
+               r.rating, r.review_text, r.created_date
+        FROM review r
+        JOIN property p ON p.property_id = r.property_id
+        WHERE r.member_id = %s
+        ORDER BY r.created_date DESC, r.review_id DESC
+    """
+    return fetch_all(sql, (member_id,))
+
+
+def delete_my_review(review_id, member_id):
+    """내 리뷰 삭제. 지워진 행 수를 돌려준다 (0이면 내 리뷰가 아니거나 이미 지워진 것).
+
+    WHERE에 member_id를 함께 거는 이유: 리뷰번호만으로 지우면,
+    번호를 바꿔 보내는 것만으로 남의 리뷰를 지울 수 있기 때문.
+    """
+    sql = "DELETE FROM review WHERE review_id = %s AND member_id = %s"
+    return execute(sql, (review_id, member_id))
