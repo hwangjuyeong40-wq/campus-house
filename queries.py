@@ -152,3 +152,84 @@ def register_property(broker_reg_no, deposit, monthly_rent, area, maintenance_fe
                 (new_id, name),
             )
     return new_id
+
+
+# ---------------------------------------------------------------------
+# 4.7 계약 등록 (공인중개사)
+# ---------------------------------------------------------------------
+def get_my_open_properties(broker_reg_no):
+    """계약을 걸 수 있는 내 매물: 내가 등록했고 지금 '등록' 상태인 것."""
+    sql = """
+        SELECT property_id, base_address, detail_address, deposit, monthly_rent
+        FROM property
+        WHERE broker_reg_no = %s AND deal_status = '등록'
+        ORDER BY property_id
+    """
+    return fetch_all(sql, (broker_reg_no,))
+
+
+def get_inquirers(property_id):
+    """이 매물에 문의한 임차인 목록 (계약 상대를 고를 때 참고용). 여러 번 문의해도 한 번만."""
+    sql = """
+        SELECT m.member_id, m.name, MAX(i.inquiry_date) AS last_inquiry
+        FROM inquiry i
+        JOIN member m ON m.member_id = i.member_id
+        WHERE i.property_id = %s
+        GROUP BY m.member_id, m.name
+        ORDER BY last_inquiry DESC
+    """
+    return fetch_all(sql, (property_id,))
+
+
+def get_member_type(member_id):
+    """회원유형 확인. 없는 아이디면 None."""
+    row = fetch_one("SELECT member_type FROM member WHERE member_id = %s", (member_id,))
+    return row["member_type"] if row else None
+
+
+class PropertyNotOpen(Exception):
+    """계약하려는 매물이 내 매물이 아니거나 이미 계약완료인 경우"""
+
+
+def register_contract(broker_reg_no, member_id, property_id, start_date, end_date):
+    """계약 INSERT와 매물 거래상태 UPDATE를 한 트랜잭션으로 실행한다 (보완 25).
+
+    둘 중 하나라도 실패하면 둘 다 취소된다.
+    - 종료일이 시작일보다 앞이거나 같으면 INSERT가 chk_contract_period에 걸려 실패 → UPDATE도 안 됨 (E5)
+    - UPDATE가 0행이면(내 매물이 아니거나 그 사이 이미 계약됨) 예외를 일으켜 INSERT까지 취소
+    """
+    with transaction() as cur:
+        cur.execute(
+            """
+            INSERT INTO contract (member_id, property_id, start_date, end_date)
+            VALUES (%s, %s, %s, %s)
+            RETURNING contract_id
+            """,
+            (member_id, property_id, start_date, end_date),
+        )
+        contract_id = cur.fetchone()["contract_id"]
+
+        cur.execute(
+            """
+            UPDATE property SET deal_status = '계약완료'
+            WHERE property_id = %s AND broker_reg_no = %s AND deal_status = '등록'
+            """,
+            (property_id, broker_reg_no),
+        )
+        if cur.rowcount == 0:
+            raise PropertyNotOpen()
+    return contract_id
+
+
+def get_my_contracts(broker_reg_no):
+    """내 매물에 맺어진 계약 목록 (최근 계약 먼저)."""
+    sql = """
+        SELECT c.contract_id, c.property_id, p.base_address, p.detail_address,
+               m.name, c.member_id, c.start_date, c.end_date
+        FROM contract c
+        JOIN property p ON p.property_id = c.property_id
+        JOIN member   m ON m.member_id   = c.member_id
+        WHERE p.broker_reg_no = %s
+        ORDER BY c.contract_id DESC
+    """
+    return fetch_all(sql, (broker_reg_no,))
