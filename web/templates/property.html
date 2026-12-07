@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import options_tags %}
+{% block title %}{{ p.property_id }}번 매물{% endblock %}
+
+{% block content %}
+<p><a href="javascript:history.back()">← 검색 결과로</a></p>
+
+<div class="grid-2">
+  <section class="stack">
+    <div class="photo big" style="background-image:url('{{ p.property_id | photo }}')"><span class="sample">예시 이미지</span></div>
+    <div class="price"><small>월세</small>{{ p.monthly_rent }}만원</div>
+    <h2>{{ p.base_address }} {{ p.detail_address or '' }}</h2>
+    {% if p.deal_status != '등록' %}<div class="alert alert-info">이 매물은 계약완료 상태예요.</div>{% endif %}
+
+    <div class="grid-3">
+      <div class="metric"><div class="label">보증금</div><div class="value">{{ p.deposit | money }}</div></div>
+      <div class="metric"><div class="label">관리비</div><div class="value">{{ p.maintenance_fee | money }}</div></div>
+      <div class="metric"><div class="label">면적</div><div class="value">{{ p.area | area }}㎡</div></div>
+    </div>
+
+    <div><b>옵션</b><br>{{ options_tags(p.options) }}</div>
+    <p><b>{{ p.office_name }}</b> · {{ p.broker_phone }}<br>
+       <span class="muted">우편번호 {{ p.zip_code }} · {{ p.registered_date }} 등록 · 매물번호 {{ p.property_id }}</span></p>
+
+    <hr>
+    {% if reviews %}
+      <h3>거주 리뷰 <span class="star-on">★ {{ '%.1f' | format(avg) }}</span> <span class="muted">({{ reviews | length }}건)</span></h3>
+    {% else %}
+      <h3>거주 리뷰</h3>
+      <p class="muted">아직 작성된 리뷰가 없습니다. 이 집에 살아 본 첫 번째 리뷰어가 되어 주세요.</p>
+    {% endif %}
+    {% for rv in reviews %}
+    <div class="box">
+      <div>{{ rv.rating | stars }} &nbsp;<b>{{ rv.name | mask }}</b> <span class="muted">· {{ rv.created_date }}</span></div>
+      <p style="margin:.4rem 0 0">{{ rv.review_text }}</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  {# 오른쪽: 상담 문의 (보완 16~21). 내용은 필수, 방문희망일은 비워도 된다 #}
+  <section class="box" style="position:sticky; top:1rem">
+    <h3>중개사에게 상담 문의</h3>
+    {% if p.deal_status == '등록' %}
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      <form method="post">
+        <div class="field"><label for="content">문의 내용</label>
+          <textarea id="content" name="content" maxlength="500"
+                    placeholder="예: 이번 주말에 방 보러 가도 될까요? 관리비에 인터넷이 포함인가요?">{{ content }}</textarea></div>
+        {# min=오늘: 지난 날짜는 달력에서 고를 수 없다 (DB의 chk_inquiry_visit과 같은 규칙을 화면에서도) #}
+        <div class="field"><label for="visit_date">방문 희망일 (선택)</label>
+          <input type="date" id="visit_date" name="visit_date" min="{{ today.isoformat() }}" value="{{ visit }}"></div>
+        <button class="btn btn-primary btn-block" type="submit">문의 보내기</button>
+      </form>
+    {% else %}
+      <p class="muted">이미 계약된 매물이라 문의할 수 없어요.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

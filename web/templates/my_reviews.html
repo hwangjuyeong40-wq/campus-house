@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hero %}
+{% block title %}내 리뷰{% endblock %}
+
+{% block content %}
+{{ hero("내 리뷰", "계약해서 살아 본 방에 후기를 남기고, 내가 쓴 후기를 관리해요.") }}
+
+<h3>리뷰를 쓸 수 있는 방</h3>
+{% if not reviewable %}
+  <p class="muted">지금 리뷰를 쓸 수 있는 방이 없어요. 계약해서 입주한 방만 리뷰를 쓸 수 있고, 한 방에는 리뷰를 하나만 남길 수 있어요.</p>
+{% endif %}
+{% for p in reviewable %}
+<div class="box">
+  <b>{{ p.base_address }} {{ p.detail_address or '' }}</b><br>
+  <span class="muted">계약 기간 {{ p.first_start }} ~ {{ p.last_end }}</span>
+  <form method="post" action="{{ url_for('write_review') }}" style="margin-top:.8rem">
+    <input type="hidden" name="property_id" value="{{ p.property_id }}">
+    <label>평점</label>
+    <div class="rating">
+      {% for n in [5, 4, 3, 2, 1] %}
+      <label><input type="radio" name="rating" value="{{ n }}" {{ 'checked' if n == 5 }}>{{ '★' * n }}</label>
+      {% endfor %}
+    </div>
+    <div class="field" style="margin-top:.6rem"><label for="text-{{ p.property_id }}">후기</label>
+      <textarea id="text-{{ p.property_id }}" name="review_text" maxlength="1000"
+                placeholder="살아 보니 어땠나요? 소음, 채광, 관리 상태 등을 적어 주세요."></textarea></div>
+    <button class="btn btn-primary" type="submit">리뷰 등록</button>
+  </form>
+</div>
+{% endfor %}
+
+<hr>
+<h3>내가 쓴 리뷰</h3>
+{% if not mine %}<p class="muted">아직 쓴 리뷰가 없어요.</p>{% endif %}
+{% for r in mine %}
+<div class="box row between">
+  <div>
+    <b>{{ r.base_address }} {{ r.detail_address or '' }}</b><br>
+    {{ r.rating | stars }} <span class="muted">· {{ r.created_date }}</span>
+    <p style="margin:.4rem 0 0">{{ r.review_text }}</p>
+  </div>
+  <form method="post" action="{{ url_for('remove_review', review_id=r.review_id) }}">
+    <button class="btn btn-line btn-small" type="submit">삭제</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hero %}
+{% block title %}회원가입{% endblock %}
+
+{% block content %}
+{{ hero("회원가입", "가입하면 바로 로그인돼요. 공인중개사는 중개사무소 정보도 함께 입력해 주세요.") }}
+
+<div class="box" style="max-width:560px">
+  {% for e in errors %}<div class="alert alert-warning">{{ e }}</div>{% endfor %}
+
+  <form method="post">
+    <div class="field">
+      <label>회원 유형</label>
+      <div class="pills">
+        {% for t in ['임차인', '공인중개사'] %}
+        <label class="pill"><input type="radio" name="member_type" value="{{ t }}" {{ 'checked' if form.member_type == t }}><span>{{ t }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="field"><label for="member_id">아이디</label><input type="text" id="member_id" name="member_id" maxlength="20" value="{{ form.member_id }}"></div>
+    <div class="field"><label for="pw1">비밀번호 (4자 이상)</label><input type="password" id="pw1" name="pw1" autocomplete="new-password"></div>
+    <div class="field"><label for="pw2">비밀번호 확인</label><input type="password" id="pw2" name="pw2" autocomplete="new-password"></div>
+    <div class="field"><label for="name">이름</label><input type="text" id="name" name="name" maxlength="30" value="{{ form.name }}"></div>
+    <div class="field"><label for="phone">연락처</label><input type="text" id="phone" name="phone" maxlength="13" placeholder="010-0000-0000" value="{{ form.phone }}"></div>
+    <div class="field"><label for="email">이메일</label><input type="email" id="email" name="email" maxlength="100" value="{{ form.email }}"></div>
+
+    {# 공인중개사를 고르면 보이는 칸 (아래 스크립트가 보이기/숨기기만 한다. 서버가 다시 확인함) #}
+    <fieldset id="broker-fields" style="border:none; padding:0; margin:0">
+      <h4>중개사무소 정보</h4>
+      <div class="field"><label for="broker_reg_no">중개등록번호</label><input type="text" id="broker_reg_no" name="broker_reg_no" maxlength="20" placeholder="26410-2026-00000" value="{{ form.broker_reg_no }}"></div>
+      <div class="field"><label for="office_name">사무소 이름</label><input type="text" id="office_name" name="office_name" maxlength="50" value="{{ form.office_name }}"></div>
+      <div class="field"><label for="office_location">사무소 위치</label><input type="text" id="office_location" name="office_location" maxlength="200" value="{{ form.office_location }}"></div>
+    </fieldset>
+
+    <button class="btn btn-primary btn-block" type="submit">가입하기</button>
+  </form>
+  <p class="muted" style="margin-top:.8rem">이미 회원이신가요? <a href="{{ url_for('index') }}">로그인</a></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 회원 유형이 공인중개사일 때만 중개사무소 칸을 보여 준다
+  const fields = document.getElementById("broker-fields");
+  function toggle() {
+    const t = document.querySelector("input[name=member_type]:checked");
+    fields.style.display = (t && t.value === "공인중개사") ? "block" : "none";
+  }
+  document.querySelectorAll("input[name=member_type]").forEach(r => r.addEventListener("change", toggle));
+  toggle();
+</script>
+{% endblock %}

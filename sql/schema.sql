@@ -7,6 +7,7 @@
 --   2. CREATE TABLE     : 기본키, NOT NULL, DEFAULT, CHECK, UNIQUE
 --   3. ALTER TABLE      : 외래키와 삭제 정책 (4단계 2.2)
 --   4. CREATE INDEX     : 추가 인덱스 6개 (4단계 1)
+--   5. login_session    : 로그인 유지용 세션 테이블 (Flask 버전, sql/login_session.sql과 같음)
 --
 -- 괄호 안의 "보완 n"은 요구사항 명세서의 보완 요구사항 번호이다.
 -- =====================================================================
@@ -16,6 +17,7 @@
 -- 1. 기존 테이블 삭제
 --    CASCADE: 이 테이블을 참조하는 외래키 제약도 함께 지운다.
 -- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS login_session   CASCADE;
 DROP TABLE IF EXISTS review          CASCADE;
 DROP TABLE IF EXISTS contract        CASCADE;
 DROP TABLE IF EXISTS inquiry         CASCADE;
@@ -171,3 +173,20 @@ CREATE INDEX idx_option_name              ON property_option (option_name);     
 CREATE INDEX idx_inquiry_property         ON inquiry (property_id);                 -- 내 매물 문의 확인
 CREATE INDEX idx_contract_member_property ON contract (member_id, property_id);     -- 리뷰 전 계약 확인
 CREATE INDEX idx_review_property          ON review (property_id);                  -- 매물별 리뷰·평점
+
+
+-- ---------------------------------------------------------------------
+-- 5. 로그인 유지용 세션 테이블 (Flask 버전에서 사용)
+--    쿠키에는 무작위 토큰 원본, 이 테이블에는 SHA-256 해시만 저장한다.
+-- ---------------------------------------------------------------------
+CREATE TABLE login_session (
+    token_hash  CHAR(64)     NOT NULL,
+    member_id   VARCHAR(20)  NOT NULL,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ  NOT NULL,
+    CONSTRAINT pk_login_session        PRIMARY KEY (token_hash),
+    CONSTRAINT chk_login_session_time  CHECK (expires_at > created_at),
+    CONSTRAINT fk_login_session_member FOREIGN KEY (member_id)
+        REFERENCES member (member_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_login_session_member ON login_session (member_id);

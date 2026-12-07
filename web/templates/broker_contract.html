@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hero %}
+{% block title %}계약 등록{% endblock %}
+
+{% block content %}
+{{ hero("계약 등록", "계약을 등록하면 매물이 자동으로 '계약완료'가 되고, 임차인은 내 리뷰 화면에서 후기를 쓸 수 있어요.") }}
+
+{% if not open_props %}
+  <div class="alert alert-info">지금 계약할 수 있는 매물이 없어요. 모든 매물이 계약완료 상태예요.</div>
+{% else %}
+<div class="grid-2">
+  {# 왼쪽: 계약 입력 #}
+  <section class="box">
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    {# 매물을 바꾸면 GET으로 다시 열려 오른쪽 '문의한 사람' 목록이 그 매물 것으로 바뀐다 #}
+    <form method="get" id="pick-form" class="field">
+      <label for="property">계약할 매물</label>
+      <select id="property" name="property" onchange="this.form.submit()">
+        {% for p in open_props %}
+        <option value="{{ p.property_id }}" {{ 'selected' if p.property_id == property_id }}>
+          {{ p.property_id }}번 · {{ p.base_address }} {{ p.detail_address or '' }} (보증금 {{ '{:,}'.format(p.deposit) }} / 월세 {{ p.monthly_rent }})</option>
+        {% endfor %}
+      </select>
+    </form>
+
+    <form method="post">
+      <input type="hidden" name="property" value="{{ property_id }}">
+      <div class="field"><label for="tenant">임차인 아이디</label>
+        <input type="text" id="tenant" name="tenant" placeholder="예: hana" value="{{ tenant }}"></div>
+      {# 날짜 순서는 화면에서 미리 막지 않는다 (DB CHECK + 트랜잭션 취소를 보여 주는 테스트 E5) #}
+      <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="field"><label for="start_date">계약시작일</label><input type="date" id="start_date" name="start_date" value="{{ start }}"></div>
+        <div class="field"><label for="end_date">계약종료일</label><input type="date" id="end_date" name="end_date" value="{{ end }}"></div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">계약 등록</button>
+    </form>
+  </section>
+
+  {# 오른쪽: 이 매물에 문의한 사람 (누르면 아이디 칸이 채워진다) #}
+  <section class="box">
+    <h4>이 매물에 문의한 사람</h4>
+    {% if not inquirers %}<p class="muted">아직 문의한 사람이 없어요. 아이디를 직접 입력하면 돼요.</p>{% endif %}
+    {% for q in inquirers %}
+    <button class="btn btn-line btn-block" type="button" style="margin-bottom:.4rem"
+            onclick="document.getElementById('tenant').value='{{ q.member_id }}'">
+      {{ q.name }} ({{ q.member_id }}) · 최근 문의 {{ q.last_inquiry }}</button>
+    {% endfor %}
+  </section>
+</div>
+{% endif %}
+
+<hr>
+<h3>계약 내역</h3>
+{% if not contracts %}<p class="muted">아직 계약 내역이 없어요.</p>
+{% else %}
+<table>
+  <tr><th>계약번호</th><th>매물</th><th>임차인</th><th>계약기간</th><th>상태</th></tr>
+  {% for c in contracts %}
+  <tr>
+    <td>{{ c.contract_id }}</td>
+    <td>{{ c.property_id }}번 · {{ c.base_address }} {{ c.detail_address or '' }}</td>
+    <td>{{ c.name }} ({{ c.member_id }})</td>
+    <td>{{ c.start_date }} ~ {{ c.end_date }}</td>
+    <td>{% if c.start_date > today %}입주 전{% elif c.end_date >= today %}계약 중{% else %}종료{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}안내{% endblock %}
+{% block content %}
+<div class="alert alert-error">{{ message }}</div>
+<a class="btn btn-line" href="{{ url_for('index') }}">처음 화면으로</a>
+{% endblock %}

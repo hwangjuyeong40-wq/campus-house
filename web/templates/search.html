@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hero, property_card %}
+{% block title %}매물 검색{% endblock %}
+
+{% block content %}
+{{ hero("우리 학교 앞 원룸 세입자 후기로 알아보기", "조건을 고르면 바로 결과가 바뀌어요. 마음에 드는 방은 ‘자세히 보기’를 눌러 확인하세요.") }}
+
+{# 검색 조건은 GET 방식이라 주소 뒤에 붙는다 (/search?max_rent=50&options=에어컨) #}
+<form method="get" id="search-form" class="box">
+  <div class="grid-2" style="grid-template-columns:1fr 1fr">
+    <div>
+      <div class="range-head"><span>월세 최대</span><output id="rent-out">{{ max_rent }}만원</output></div>
+      <input type="range" name="max_rent" min="0" max="{{ max_rent_all }}" step="5" value="{{ max_rent }}"
+             oninput="document.getElementById('rent-out').value = this.value + '만원'">
+    </div>
+    <div>
+      <div class="range-head"><span>보증금 최대</span><output id="dep-out">{{ max_deposit }}만원</output></div>
+      <input type="range" name="max_deposit" min="0" max="{{ max_dep_all }}" step="50" value="{{ max_deposit }}"
+             oninput="document.getElementById('dep-out').value = this.value + '만원'">
+    </div>
+  </div>
+  <label style="margin-top:.8rem">꼭 있어야 하는 옵션</label>
+  <div class="pills">
+    {% for o in OPTION_NAMES %}
+    <label class="pill"><input type="checkbox" name="options" value="{{ o }}" {{ 'checked' if o in options }}><span>{{ o }}</span></label>
+    {% endfor %}
+  </div>
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <noscript><button class="btn btn-primary" style="margin-top:.8rem">검색</button></noscript>
+</form>
+
+<div class="row between">
+  <h2>매물 <span class="orange">{{ rows | length }}</span>건</h2>
+  <select aria-label="정렬" style="width:auto" onchange="sortBy(this.value)">
+    {% for v, label in [('rent', '월세 낮은 순'), ('rating', '평점 높은 순'), ('recent', '최근 등록 순')] %}
+    <option value="{{ v }}" {{ 'selected' if sort == v }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+{% if rows %}
+<div class="cards">
+  {% for r in rows %}{{ property_card(r, url_for('property_detail', property_id=r.property_id)) }}{% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">조건에 맞는 매물이 없어요. 금액을 늘리거나 옵션을 줄여 보세요.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 조건을 바꾸면 바로 다시 검색 (Streamlit 버전처럼). 슬라이더는 손을 뗄 때(change) 검색한다.
+  const form = document.getElementById("search-form");
+  form.querySelectorAll("input").forEach(el => el.addEventListener("change", () => form.submit()));
+  function sortBy(v) { form.elements["sort"].value = v; form.submit(); }
+</script>
+{% endblock %}

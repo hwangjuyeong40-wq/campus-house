@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}캠퍼스 하우스{% endblock %} · 캠퍼스 하우스</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ 'with-nav' if g.user else 'no-nav' }}">
+
+{# 로그인한 경우에만 왼쪽 메뉴. 회원유형에 따라 메뉴가 다르다 (Streamlit 버전의 app.py와 같은 구성) #}
+{% if g.user %}
+<aside class="sidebar">
+  <a class="brand" href="{{ url_for('index') }}">캠퍼스 하우스</a>
+  <nav>
+    {% if g.user.member_type == '임차인' %}
+      {% set menu = [('search', '매물 검색'), ('my_reviews', '내 리뷰')] %}
+    {% else %}
+      {% set menu = [('broker_properties', '내 매물'), ('broker_register', '매물 등록'),
+                     ('broker_inquiries', '들어온 문의'), ('broker_contract', '계약 등록')] %}
+    {% endif %}
+    {% for endpoint, label in menu %}
+      <a href="{{ url_for(endpoint) }}" class="{{ 'active' if request.endpoint == endpoint }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="me">
+    <div class="me-name">{{ g.user.name }}님</div>
+    <span class="badge {{ 'badge-blue' if g.user.member_type == '공인중개사' else 'badge-orange' }}">{{ g.user.member_type }}</span>
+    <form method="post" action="{{ url_for('logout') }}">
+      <button class="btn btn-line btn-block" type="submit">로그아웃</button>
+    </form>
+  </div>
+</aside>
+{% endif %}
+
+<main class="main">
+  {# 다른 화면에서 넘겨준 안내 메시지 (예: "리뷰를 등록했어요.") #}
+  {% for kind, text in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ kind }}">{{ text }}</div>
+  {% endfor %}
+
+  {% block content %}{% endblock %}
+</main>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

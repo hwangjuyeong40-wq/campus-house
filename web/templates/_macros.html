@@ -1,0 +1,31 @@
+{# 여러 화면에서 같이 쓰는 조각 (Streamlit 버전의 ui.py의 hero, property_card) #}
+
+{% macro hero(title, subtitle, big=false) %}
+<div class="hero{{ ' big' if big }}"><h1>{{ title }}</h1><p>{{ subtitle }}</p></div>
+{% endmacro %}
+
+{% macro options_tags(options) %}
+  {% if options %}{% for o in options %}<span class="tag">{{ o }}</span>{% endfor %}
+  {% else %}<span class="muted">옵션 없음</span>{% endif %}
+{% endmacro %}
+
+{# 매물 카드: 검색 화면과 첫 화면(미리보기)이 같이 쓴다. link가 있으면 카드 전체가 상세 페이지로 가는 링크 #}
+{% macro property_card(r, link=none) %}
+<div class="box card">
+  <div class="photo" style="background-image:url('{{ r.property_id | photo }}')">
+    <span class="sample">예시 이미지</span>
+    <div class="addr">{{ r.base_address }} {{ r.detail_address or '' }}</div>
+  </div>
+  <div class="price"><small>월세</small>{{ r.monthly_rent }}만원</div>
+  <div class="muted">보증금 {{ '{:,}'.format(r.deposit) }} · 관리비 {{ r.maintenance_fee }} · {{ r.area | area }}㎡</div>
+  <div>
+    {% if r.avg_rating is not none %}
+      <span class="badge badge-orange">★ {{ r.avg_rating }}</span> <span class="muted">리뷰 {{ r.review_count }}건</span>
+    {% else %}
+      <span class="badge badge-gray">리뷰 없음</span>
+    {% endif %}
+  </div>
+  <div>{{ options_tags(r.options) }}</div>
+  {% if link %}<a class="btn btn-line btn-block" href="{{ link }}">자세히 보기 →</a>{% endif %}
+</div>
+{% endmacro %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hero %}
+{% block title %}들어온 문의{% endblock %}
+
+{% block content %}
+{{ hero("들어온 문의", "내 매물에 들어온 상담 문의예요. 방문 희망일이 가까운 문의부터 연락해 보세요.") }}
+
+{% if not props %}
+  <div class="alert alert-info">아직 들어온 문의가 없어요.</div>
+{% else %}
+{# 매물별로 걸러 보기: 고르면 주소가 /broker/inquiries?property=3 으로 바뀐다 #}
+<form method="get" class="field" style="max-width:480px">
+  <label for="property">매물</label>
+  <select id="property" name="property" onchange="this.form.submit()">
+    <option value="">전체</option>
+    {% for pid, label in props.items() %}<option value="{{ pid }}" {{ 'selected' if pick == pid }}>{{ label }}</option>{% endfor %}
+  </select>
+</form>
+
+<div class="grid-3" style="margin-bottom:1rem">
+  <div class="metric"><div class="label">문의</div><div class="value">{{ rows | length }}건</div></div>
+  <div class="metric"><div class="label">문의한 사람</div><div class="value">{{ people }}명</div></div>
+  <div class="metric"><div class="label">다가오는 방문</div><div class="value">{{ upcoming }}건</div></div>
+</div>
+
+{% for r in rows %}
+<div class="box row between" style="align-items:flex-start">
+  <div>
+    <b>{{ r.name }}</b> <span class="muted">({{ r.member_id }})</span> · {{ r.phone }}<br>
+    <span class="muted">{{ r.property_id }}번 · {{ r.base_address }} {{ r.detail_address or '' }}</span>
+    <p style="margin:.4rem 0 0">{{ r.content }}</p>
+  </div>
+  <div style="min-width:200px; text-align:right">
+    <div class="muted">문의일 {{ r.inquiry_date }}</div>
+    {% if r.visit_date is none %}<span class="badge badge-gray">방문 없이 상담만</span>
+    {% elif r.visit_date < today %}<span class="badge badge-gray">방문 희망 {{ r.visit_date }} · 지남</span>
+    {% else %}<span class="badge badge-orange">방문 희망 {{ r.visit_date }}</span>{% endif %}
+    {% if r.deal_status == '계약완료' %}<br><span class="badge badge-blue" style="margin-top:.3rem">이 매물은 계약완료</span>{% endif %}
+  </div>
+</div>
+{% endfor %}
+<p class="muted">계약이 정해지면 '계약 등록' 화면에서 이 문의자를 눌러 바로 계약을 등록할 수 있어요.</p>
+{% endif %}
+{% endblock %}

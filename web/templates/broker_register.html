@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hero %}
+{% block title %}매물 등록{% endblock %}
+
+{% block content %}
+{{ hero("매물 등록", "등록하면 임차인의 매물 검색에 바로 나타나요.") }}
+
+{% for e in errors %}<div class="alert alert-warning">{{ e }}</div>{% endfor %}
+
+{# 잘못된 입력은 두 겹으로 막는다. 1차: min="0", 정해진 옵션 버튼 / 2차: DB의 CHECK 제약조건 #}
+<form method="post">
+  <div class="box">
+    <h4>금액 <span class="muted">(단위: 만원)</span></h4>
+    <div class="grid-3">
+      <div class="field"><label for="deposit">보증금</label><input type="number" id="deposit" name="deposit" min="0" step="50" placeholder="예: 300" value="{{ form.deposit }}"></div>
+      <div class="field"><label for="monthly_rent">월세</label><input type="number" id="monthly_rent" name="monthly_rent" min="0" step="5" placeholder="예: 40" value="{{ form.monthly_rent }}"></div>
+      <div class="field"><label for="maintenance_fee">관리비</label><input type="number" id="maintenance_fee" name="maintenance_fee" min="0" step="1" value="{{ form.maintenance_fee }}"></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h4>위치와 크기</h4>
+    <div class="grid-2" style="grid-template-columns:1fr 3fr; gap:1rem">
+      <div class="field"><label for="zip_code">우편번호</label><input type="text" id="zip_code" name="zip_code" maxlength="5" placeholder="46241" value="{{ form.zip_code }}"></div>
+      <div class="field"><label for="base_address">기본주소</label><input type="text" id="base_address" name="base_address" maxlength="200" placeholder="부산 금정구 …" value="{{ form.base_address }}"></div>
+    </div>
+    <div class="grid-2" style="grid-template-columns:3fr 1fr; gap:1rem">
+      <div class="field"><label for="detail_address">상세주소 (선택)</label><input type="text" id="detail_address" name="detail_address" maxlength="100" placeholder="301호" value="{{ form.detail_address }}"></div>
+      <div class="field"><label for="area">면적 (㎡)</label><input type="number" id="area" name="area" min="0" max="999.99" step="0.1" placeholder="19.8" value="{{ form.area }}"></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h4>옵션 <span class="muted">(있는 것을 모두 눌러 주세요)</span></h4>
+    <div class="pills">
+      {% for o in OPTION_NAMES %}
+      <label class="pill"><input type="checkbox" name="options" value="{{ o }}" {{ 'checked' if o in form.options }}><span>{{ o }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <button class="btn btn-primary btn-block" type="submit">매물 등록하기</button>
+</form>
+{% endblock %}
